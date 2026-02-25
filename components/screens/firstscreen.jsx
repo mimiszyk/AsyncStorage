@@ -1,96 +1,107 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, TextInput, Button, Alert, StyleSheet } from 'react-native';
-import { useSQLiteContext } from 'expo-sqlite';
+import React, { useState } from "react";
+import { View, Text, TextInput, TouchableOpacity, Alert, StyleSheet } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 export default function FirstScreen({ navigation }) {
 
-  const newdb = useSQLiteContext();
+  const [surname, setSurname] = useState("");
+  const [name, setName] = useState("");
+  const [birthdate, setBirthdate] = useState("");
 
-  const [surname, setSurname] = useState('');
-  const [name, setName] = useState('');
-  const [birthdate, setBirthdate] = useState('');
-
-  useEffect(() => {
-    const createTable = async () => {
-      await newdb.execAsync(`
-        CREATE TABLE IF NOT EXISTS users (
-          id INTEGER PRIMARY KEY AUTOINCREMENT,
-          surname TEXT NOT NULL,
-          name TEXT NOT NULL,
-          birthdate TEXT NOT NULL
-        );
-      `);
-    };
-
-    createTable();
-  }, []);
-
+  // Save data to AsyncStorage
   const saveData = async () => {
-
     if (!surname || !name || !birthdate) {
       Alert.alert("Error", "All the fields must be filled!");
       return;
     }
 
-    await newdb.runAsync(
-      'INSERT INTO users (surname, name, birthdate) VALUES (?, ?, ?)',
-      surname,
-      name,
-      birthdate
-    );
+    try {
+      const userData = { surname, name, birthdate };
+      await AsyncStorage.setItem("userData", JSON.stringify(userData));
+      Alert.alert("Done!", "Data saved");
 
-    Alert.alert("Done!", "Data saved");
-
-    setSurname('');
-    setName('');
-    setBirthdate('');
+      // Clear fields
+      setSurname("");
+      setName("");
+      setBirthdate("");
+    } catch (error) {
+      Alert.alert("Error", "Failed to save data");
+    }
   };
 
   return (
     <View style={styles.container}>
-
-      <Text>Surname</Text>
+      <Text style={styles.label}>Surname</Text>
       <TextInput
         style={styles.input}
         value={surname}
         onChangeText={setSurname}
+        placeholder="Type here..."
+        placeholderTextColor="#555"
       />
 
-      <Text>Name</Text>
+      <Text style={styles.label}>Name</Text>
       <TextInput
         style={styles.input}
         value={name}
         onChangeText={setName}
+        placeholder="Type here..."
+        placeholderTextColor="#555"
       />
 
-      <Text>Birth date</Text>
+      <Text style={styles.label}>Birth Date</Text>
       <TextInput
         style={styles.input}
         value={birthdate}
         onChangeText={setBirthdate}
-        placeholder="DD-MM-YYYY"
+        placeholder="Type here..."
+        placeholderTextColor="#555"
       />
 
-      <Button title="Save" onPress={saveData} />
+      <TouchableOpacity style={styles.button} onPress={saveData}>
+        <Text style={styles.buttonText}>Save</Text>
+      </TouchableOpacity>
 
-      <View style={{ marginTop: 20 }}>
-        <Button 
-          title="Review your data"
-          onPress={() => navigation.navigate("SecondScreen")}
-        />
-      </View>
-
+      <TouchableOpacity
+  style={[styles.button, { marginTop: 15 }]}
+  onPress={() => navigation.navigate("SecondScreen")}
+>
+  <Text style={styles.buttonText}>Review your data</Text>
+</TouchableOpacity>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    padding: 20
+    flex: 1,
+    backgroundColor: "#ADD8E6", // light blue background
+    padding: 20,
+    justifyContent: "center",
+  },
+  label: {
+    fontWeight: "bold",
+    marginBottom: 5,
+    color: "#000",
   },
   input: {
     borderWidth: 1,
+    borderColor: "#0000FF",
+    backgroundColor: "#87CEFA", // lighter blue input
+    color: "#000",
+    padding: 12,
     marginBottom: 15,
-    padding: 8
-  }
+    borderRadius: 10,
+  },
+  button: {
+    backgroundColor: "#FF69B4", // pink button
+    paddingVertical: 14,
+    borderRadius: 10,
+    alignItems: "center",
+  },
+  buttonText: {
+    color: "#fff",
+    fontWeight: "bold",
+    fontSize: 16,
+  },
 });
